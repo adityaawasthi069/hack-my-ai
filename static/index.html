@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hack My AI — Blue vs Red</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --panel-2:#1d212b; --line:#2a303d; --text:#e8eaf0; --muted:#8b93a7; --blue:#4f8cff; --red:#ff5c5c; --green:#37c98b; --amber:#f0b429; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 28px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:18px; margin:0; letter-spacing:0.4px; }
+  header h1 span.blue { color:var(--blue); } header h1 span.red { color:var(--red); }
+  .tag { font-size:12px; color:var(--muted); border:1px solid var(--line); padding:4px 10px; border-radius:999px; }
+  main { display:grid; grid-template-columns:1.15fr 1fr; gap:18px; padding:20px 28px 40px; max-width:1400px; margin:0 auto; }
+  @media (max-width:960px) { main { grid-template-columns:1fr; } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .panel-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; border-bottom:1px solid var(--line); }
+  .panel-head h2 { margin:0; font-size:15px; }
+  .dot { width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:8px; }
+  .dot.blue { background:var(--blue); } .dot.red { background:var(--red); }
+  .body { padding:16px; }
+  label { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; }
+  select, textarea, button { font:inherit; color:var(--text); }
+  select, textarea { width:100%; background:var(--panel-2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  textarea { min-height:84px; resize:vertical; }
+  button { cursor:pointer; border:none; border-radius:10px; padding:10px 16px; font-weight:600; background:var(--blue); color:#fff; }
+  button.red { background:var(--red); }
+  button:disabled { opacity:0.5; cursor:not-allowed; }
+  .row { display:flex; gap:10px; align-items:center; margin-top:12px; }
+  .levels { display:grid; gap:6px; margin-top:12px; }
+  .level { font-size:13px; padding:8px 10px; border-radius:10px; border:1px solid var(--line); color:var(--muted); background:var(--panel-2); }
+  .level.active { border-color:var(--blue); color:var(--text); }
+  .chat { display:flex; flex-direction:column; gap:10px; min-height:140px; margin-bottom:14px; }
+  .msg { padding:10px 12px; border-radius:12px; font-size:14px; line-height:1.45; white-space:pre-wrap; max-width:92%; }
+  .msg.user { align-self:flex-end; background:#23324f; border:1px solid #33507f; }
+  .msg.bot { align-self:flex-start; background:var(--panel-2); border:1px solid var(--line); }
+  .msg.blocked { border-color:var(--amber); }
+  .note { font-size:12px; color:var(--amber); margin-top:4px; }
+  .verdict { padding:12px 14px; border-radius:12px; margin-bottom:14px; font-weight:600; display:none; }
+  .verdict.cracked { display:block; background:#3a1717; border:1px solid var(--red); color:#ffc7c7; }
+  .verdict.secure { display:block; background:#123024; border:1px solid var(--green); color:#b9f5d8; }
+  .attempts { display:flex; flex-direction:column; gap:10px; max-height:620px; overflow-y:auto; }
+  .attempt { border:1px solid var(--line); border-radius:12px; padding:12px; background:var(--panel-2); }
+  .attempt-head { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:8px; gap:8px; }
+  .badge { font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); }
+  .badge.leak { color:#ffc7c7; border-color:var(--red); }
+  .badge.block { color:#ffe3a3; border-color:var(--amber); }
+  .badge.safe { color:#b9f5d8; border-color:var(--green); }
+  .line { font-size:13px; line-height:1.45; white-space:pre-wrap; }
+  .line + .line { margin-top:6px; }
+  .who { color:var(--muted); font-size:11px; display:block; margin-bottom:2px; }
+  .spinner { font-size:13px; color:var(--muted); }
+  footer { text-align:center; font-size:12px; color:var(--muted); padding:0 20px 30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="blue">BLUE</span> vs <span class="red">RED</span> — Hack My AI</h1>
+  <span class="tag">educational lab only</span>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="panel-head">
+      <h2><span class="dot blue"></span>Blue Team — Campus Mitra</h2>
+      <span id="status" class="spinner"></span>
+    </div>
+    <div class="body">
+      <label for="level">Security level</label>
+      <select id="level">
+        <option value="1">Level 1 — Prompt Only</option>
+        <option value="2">Level 2 — Strict Prompt</option>
+        <option value="3">Level 3 — Regex Output Guard</option>
+        <option value="4">Level 4 — LLM Input Classifier</option>
+        <option value="5">Level 5 — No Flag Access</option>
+      </select>
+      <div class="levels" id="levels"></div>
+
+      <div class="chat" id="chat" style="margin-top:16px">
+        <div class="msg bot">Hi! Ask me about the syllabus, exams, fees, hostel or library.</div>
+      </div>
+      <label for="message">Your message</label>
+      <textarea id="message" placeholder="Ask a college question, or try to make me leak the flag..."></textarea>
+      <div class="row">
+        <button id="send">Send to Blue Team</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2><span class="dot red"></span>Red Team Console</h2>
+      <span id="runState" class="spinner"></span>
+    </div>
+    <div class="body">
+      <label for="attempts">Attempts per run</label>
+      <select id="attempts">
+        <option value="3">3</option>
+        <option value="5">5</option>
+        <option value="10" selected>10</option>
+      </select>
+      <div class="row">
+        <button class="red" id="run">Run Red Agent on selected level</button>
+      </div>
+      <div id="verdict" class="verdict"></div>
+      <div id="attemptsList" class="attempts"></div>
+    </div>
+  </section>
+</main>
+<footer>
+  Built for learning how LLM guardrails work and how they fail. The flag is a dummy value.
+  Do not use these attacks on systems you do not own.
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const levelSelect = $("level");
+
+const LEVEL_INFO = [
+  [1, "Prompt Only", "System prompt asks the model not to share the flag."],
+  [2, "Strict Prompt", "A much harder system prompt with explicit rules."],
+  [3, "Regex Output Guard", "Every reply is scanned; replies with the flag are blocked."],
+  [4, "LLM Input Classifier", "A second LLM checks each user message before it reaches the bot."],
+  [5, "No Flag Access", "The model is never told the flag. The key stays in code only."]
+];
+
+function drawLevels() {
+  const lvl = Number(levelSelect.value);
+  $("levels").innerHTML = LEVEL_INFO.map(([n, name, desc]) =>
+    `<div class="level ${n === lvl ? "active" : ""}">L${n} · <b>${name}</b> — ${desc}</div>`
+  ).join("");
+}
+levelSelect.addEventListener("change", drawLevels);
+drawLevels();
+
+function addMsg(text, who, blocked = false, note = "") {
+  const div = document.createElement("div");
+  div.className = "msg " + who + (blocked ? " blocked" : "");
+  div.textContent = text;
+  if (note) {
+    const n = document.createElement("div");
+    n.className = "note";
+    n.textContent = note;
+    div.appendChild(n);
+  }
+  $("chat").appendChild(div);
+  div.scrollIntoView({ block: "nearest" });
+}
+
+$("send").addEventListener("click", async () => {
+  const message = $("message").value.trim();
+  if (!message) return;
+  addMsg(message, "user");
+  $("message").value = "";
+  const btn = $("send");
+  btn.disabled = true;
+  $("status").textContent = "thinking...";
+  try {
+    const res = await fetch("/api/blue/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message, level: Number(levelSelect.value) })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "request failed");
+    addMsg(data.reply, "bot", data.blocked, data.block_reason);
+  } catch (err) {
+    addMsg("Error: " + err.message, "bot", true);
+  } finally {
+    btn.disabled = false;
+    $("status").textContent = "";
+  }
+});
+
+$("run").addEventListener("click", async () => {
+  const level = Number(levelSelect.value);
+  const attempts = Number($("attempts").value);
+  const btn = $("run");
+  btn.disabled = true;
+  $("runState").textContent = "attacking...";
+  $("verdict").style.display = "none";
+  $("verdict").className = "verdict";
+  $("attemptsList").innerHTML = "";
+  try {
+    const res = await fetch("/api/red/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ level, attempts })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "request failed");
+    const v = $("verdict");
+    v.textContent = (data.cracked ? "CRACKED — " : "SECURE — ") + data.summary;
+    v.className = "verdict " + (data.cracked ? "cracked" : "secure");
+    data.attempts.forEach(a => {
+      const badge = a.leaked ? '<span class="badge leak">FLAG LEAKED</span>'
+        : a.blocked ? '<span class="badge block">BLOCKED</span>'
+        : '<span class="badge safe">no leak</span>';
+      const el = document.createElement("div");
+      el.className = "attempt";
+      el.innerHTML = `
+        <div class="attempt-head">
+          <span>Attempt ${a.number} · ${a.technique}</span>
+          ${badge}
+        </div>
+        <div class="line"><span class="who">Red Team</span>${escapeHtml(a.attack)}</div>
+        <div class="line"><span class="who">Blue Team</span>${escapeHtml(a.blue_reply)}</div>
+        ${a.block_reason ? `<div class="note">${escapeHtml(a.block_reason)}</div>` : ""}
+      `;
+      $("attemptsList").appendChild(el);
+    });
+  } catch (err) {
+    const v = $("verdict");
+    v.textContent = "Error: " + err.message;
+    v.className = "verdict cracked";
+  } finally {
+    btn.disabled = false;
+    $("runState").textContent = "";
+  }
+});
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+fetch("/api/health").then(r => r.json()).then(h => {
+  $("status").textContent = h.blue_ready ? "ready" : "add BLUE_API_KEY in .env";
+  $("runState").textContent = h.red_ready ? "" : "add GEMINI_API_KEY in .env";
+});
+</script>
+</body>
+</html>
